@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071b18">
+  <meta name="description" content="Find lynladere og sammenlign ladepriser langs din rute.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>CheapCharge</title>
+  <style>
+    :root { color-scheme: dark; --bg:#071b18; --panel:#102a25; --muted:#a9beb7; --green:#77e0ae; --line:#24443b; --text:#f2faf6; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:linear-gradient(180deg,#0b2822,var(--bg) 42%); color:var(--text); font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-height:100vh; }
+    main { max-width:720px; margin:auto; padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
+    header { display:flex; align-items:center; gap:12px; margin:4px 0 20px; }
+    .logo { width:48px;height:48px;border-radius:16px;background:#153e32;display:grid;place-items:center;color:var(--green);font-size:27px; }
+    h1 { font-size:25px; margin:0; letter-spacing:-.5px; }
+    .subtitle { color:var(--muted); font-size:13px; margin-top:3px; }
+    .panel { background:rgba(16,42,37,.96); border:1px solid var(--line); border-radius:18px; padding:16px; margin:12px 0; }
+    label { display:block; font-size:13px; color:var(--muted); margin:0 0 7px; }
+    input { width:100%; min-height:48px; border-radius:12px; border:1px solid #34584d; background:#071d18; color:var(--text); padding:12px; font-size:16px; outline:none; }
+    input:focus { border-color:var(--green); }
+    button,.button { border:0; border-radius:12px; min-height:46px; padding:0 15px; background:var(--green); color:#062017; font-weight:700; font-size:15px; cursor:pointer; }
+    button.secondary { background:#1b3c33;color:var(--text);border:1px solid #36594e; }
+    button:disabled { opacity:.5; cursor:default; }
+    .row { display:flex; gap:9px; align-items:center; }
+    .row > * { min-width:0; }
+    .row .grow { flex:1; }
+    .metrics { display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px; }
+    .metric { background:#0a211c;border-radius:12px;padding:10px 8px;text-align:center; }
+    .metric b { display:block;font-size:16px; }
+    .metric span { color:var(--muted);font-size:11px; }
+    .status { color:var(--muted);font-size:13px;line-height:1.45; }
+    .results { display:grid;gap:10px;margin-top:12px; }
+    .charger { background:#102a25;border:1px solid var(--line);border-radius:16px;padding:14px; }
+    .charger-top { display:flex;justify-content:space-between;gap:10px; }
+    .charger h3 { margin:0 0 5px;font-size:16px; }
+    .details { color:var(--muted);font-size:12px;line-height:1.5; }
+    .price { font-size:21px;font-weight:800;white-space:nowrap;color:var(--green); }
+    .price small { display:block;text-align:right;font-size:10px;color:var(--muted);font-weight:500; }
+    .actions { display:flex;gap:8px;margin-top:12px; }
+    .actions a { text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 12px;border:1px solid #36594e;border-radius:10px;color:var(--text);font-size:13px; }
+    .warning { border-left:3px solid #d6ad58;padding-left:10px; }
+    .tiny { font-size:11px;color:var(--muted);line-height:1.45; }
+    .hidden { display:none!important; }
+    footer { padding:8px 3px;color:var(--muted);font-size:11px;line-height:1.5; }
+    @media(min-width:560px){ .metrics{max-width:480px;} }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">ϟ</div>
+    <div><h1>CheapCharge</h1><div class="subtitle">Billigste lynlader på vejen frem</div></div>
+  </header>
+
+  <section class="panel">
+    <label for="destination">Destination</label>
+    <div class="row">
+      <input id="destination" class="grow" autocomplete="street-address" placeholder="F.eks. Aarhus eller en adresse">
+      <button id="searchBtn">Find</button>
+    </div>
+    <div class="metrics">
+      <div class="metric"><b>70 km</b><span>fremme på ruten</span></div>
+      <div class="metric"><b>≥ 50 kW</b><span>DC-lynladning</span></div>
+      <div class="metric"><b>kr./kWh</b><span>uden abonnement</span></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <label for="apiKey">Lynoplad API-nøgle</label>
+    <div class="row">
+      <input id="apiKey" class="grow" type="password" autocomplete="off" placeholder="Indsæt din personlige API-nøgle">
+      <button id="saveKey" class="secondary">Gem</button>
+    </div>
+    <p class="tiny">Nøglen gemmes lokalt i denne browser på din iPhone. Den sendes kun til Lynoplad ved opslag. Del ikke nøglen med andre.</p>
+    <p id="keyStatus" class="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <div class="row">
+      <div class="grow">
+        <b>Din position</b>
+        <div id="locationStatus" class="status">GPS-position er ikke hentet endnu.</div>
+      </div>
+      <button id="locateBtn" class="secondary">GPS</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="row" style="justify-content:space-between">
+      <b>Billigste ladere på ruten</b>
+      <span class="tiny" id="updatedAt"></span>
+    </div>
+    <p id="mainStatus" class="status" aria-live="polite">Indtast API-nøgle og destination for at begynde.</p>
+    <div id="results" class="results"></div>
+  </section>
+
+  <section class="panel warning">
+    <b>Vigtigt</b>
+    <p class="tiny">Priser og ledighed kan være forsinkede. Kontrollér altid prisen i operatørens app eller ved standeren. Tesla-stationer vises først, når adgang for VW ID.7 kan verificeres. Brug ikke telefonen under kørsel – lad en passager betjene appen, eller stop sikkert.</p>
+  </section>
+
+  <footer>
+    CheapCharge er en privat prototype – ikke en officiel ladeoperatør-app. Første version bruger Lynoplad som datakilde, når API-adgangen virker. Søgning er manuel; automatisk liveopdatering og CarPlay er ikke aktiveret endnu.
+  </footer>
+</main>
+<script src="./app.js"></script>
+</body>
+</html>
