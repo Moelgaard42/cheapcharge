@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#071b18">
   <meta name="description" content="Find lynladere og sammenlign ladepriser langs din rute.">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <title>CheapCharge</title>
   <style>
     :root { color-scheme: dark; --bg:#071b18; --panel:#102a25; --muted:#a9beb7; --green:#77e0ae; --line:#24443b; --text:#f2faf6; }
@@ -68,15 +68,7 @@
     </div>
   </section>
 
-  <section class="panel">
-    <label for="apiKey">Lynoplad API-nøgle</label>
-    <div class="row">
-      <input id="apiKey" class="grow" type="password" autocomplete="off" placeholder="Indsæt din personlige API-nøgle">
-      <button id="saveKey" class="secondary">Gem</button>
-    </div>
-    <p class="tiny">Nøglen gemmes lokalt i denne browser på din iPhone. Den sendes kun til Lynoplad ved opslag. Del ikke nøglen med andre.</p>
-    <p id="keyStatus" class="status" aria-live="polite"></p>
-  </section>
+  <p class="tiny">API-forbindelsen håndteres sikkert af appens server. Du skal ikke indtaste eller dele en API-nøgle her.</p>
 
   <section class="panel">
     <div class="row">

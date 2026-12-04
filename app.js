@@ -3,8 +3,8 @@ let currentPosition = null;
 let routeLine = [];
 let lastSearchAt = 0;
 
-const KEY_NAME = "cheapcharge_lynoplad_key";
-const API_BASE = "https://lynoplad.dk/api/v1";
+// Set this to the deployed Cloudflare Worker URL (see README.md).
+const API_BASE = "https://cheapcharge-api.omoelgaard.workers.dev";
 
 function setStatus(message) { $("mainStatus").textContent = message; }
 function km(a,b) {
@@ -97,12 +97,12 @@ function normalizeSites(payload) {
     };
   }).filter(Boolean);
 }
-async function fetchNearby(point,key) {
+async function fetchNearby(point) {
   // API request shape follows the nearby endpoint; if the provider changes its schema,
   // the app reports the HTTP/API response instead of showing fabricated values.
   const url=new URL(`${API_BASE}/nearby`);
   url.search=new URLSearchParams({lat:String(point.lat),lon:String(point.lon),limit:"10",radius_km:"25",kw:"50"});
-  const response=await fetch(url,{headers:{"X-API-Key":key,"Accept":"application/json"}});
+  const response=await fetch(url,{headers:{"Accept":"application/json"}});
   if(!response.ok) {
     const body=(await response.text()).slice(0,220);
     if(response.status===401) throw new Error("Lynoplad afviste API-nøglen (401). Kontrollér nøglen.");
@@ -160,9 +160,8 @@ function locate() {
   );
 }
 async function search() {
-  const key=localStorage.getItem(KEY_NAME);
   const dest=$("destination").value.trim();
-  if(!key) {setStatus("Gem din Lynoplad API-nøgle først.");return;}
+  if(API_BASE.includes("SET-YOUR-WORKER-URL-HERE")) {setStatus("API-forbindelsen er ikke sat op endnu. Følg installationsvejledningen i README.md.");return;}
   if(!dest) {setStatus("Indtast en destination.");return;}
   if(!currentPosition) {setStatus("Henter GPS-position først…");locate();return;}
   if(Date.now()-lastSearchAt<15000) {setStatus("Vent et øjeblik før næste søgning.");return;}
@@ -173,7 +172,7 @@ async function search() {
     const route=await getRoute(currentPosition,dest);
     routeLine=route.points;
     const samples=sampleRoute(route.points,20,70);
-    const batches=await Promise.all(samples.map(p=>fetchNearby(p,key)));
+    const batches=await Promise.all(samples.map(p=>fetchNearby(p)));
     const all=[...new Map(batches.flat().map(c=>[c.id,c])).values()];
     const matches=matchAhead(all,route.points,currentPosition);
     renderResults(matches);
@@ -183,14 +182,6 @@ async function search() {
   } catch(e) { setStatus(e.message || "Noget gik galt under søgningen."); }
   finally { $("searchBtn").disabled=false; }
 }
-$("saveKey").addEventListener("click",()=>{
-  const value=$("apiKey").value.trim();
-  if(!value) { $("keyStatus").textContent="Indtast en API-nøgle først.";return; }
-  localStorage.setItem(KEY_NAME,value);
-  $("apiKey").value="";
-  $("keyStatus").textContent="API-nøglen er gemt lokalt i denne browser.";
-});
 $("searchBtn").addEventListener("click",search);
 $("locateBtn").addEventListener("click",locate);
-if(localStorage.getItem(KEY_NAME)) $("keyStatus").textContent="Der er gemt en API-nøgle på denne enhed.";
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
